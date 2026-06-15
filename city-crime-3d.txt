@@ -1,0 +1,124 @@
+city-crime-3d/
+├── index.html
+├── game.js
+└── style.css
+body {
+    margin: 0;
+    overflow: hidden;
+}
+canvas {
+    display: block;
+}
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>City Crime 3D</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<script type="module" src="game.js"></script>
+
+</body>
+</html>
+
+import * as THREE from 'https://unpkg.com/three@0.166.1/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+
+const camera = new THREE.PerspectiveCamera(
+    75,
+    window.innerWidth/window.innerHeight,
+    0.1,
+    1000
+);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+// Licht
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(20,30,20);
+sun.castShadow = true;
+scene.add(sun);
+
+// Boden
+const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(500,500),
+    new THREE.MeshStandardMaterial({color:0x2e8b57})
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Straßen
+const road = new THREE.Mesh(
+    new THREE.BoxGeometry(400,0.1,30),
+    new THREE.MeshStandardMaterial({color:0x333333})
+);
+road.position.y = 0.05;
+scene.add(road);
+
+// Gebäude
+for(let i=0;i<40;i++){
+    const building = new THREE.Mesh(
+        new THREE.BoxGeometry(
+            10+Math.random()*10,
+            10+Math.random()*40,
+            10+Math.random()*10
+        ),
+        new THREE.MeshStandardMaterial({
+            color:Math.random()*0xffffff
+        })
+    );
+
+    building.position.set(
+        (Math.random()-0.5)*300,
+        building.geometry.parameters.height/2,
+        (Math.random()-0.5)*300
+    );
+
+    building.castShadow = true;
+    scene.add(building);
+}
+
+// Auto
+const car = new THREE.Mesh(
+    new THREE.BoxGeometry(3,1.5,6),
+    new THREE.MeshStandardMaterial({color:0xff0000})
+);
+
+car.position.y = 1;
+car.castShadow = true;
+scene.add(car);
+
+const keys = {};
+
+window.addEventListener('keydown',e=>keys[e.key]=true);
+window.addEventListener('keyup',e=>keys[e.key]=false);
+
+function animate(){
+
+    requestAnimationFrame(animate);
+
+    if(keys['w']) car.position.z -= 0.5;
+    if(keys['s']) car.position.z += 0.5;
+    if(keys['a']) car.position.x -= 0.5;
+    if(keys['d']) car.position.x += 0.5;
+
+    // Kamera hinter Auto
+    camera.position.x = car.position.x;
+    camera.position.y = 8;
+    camera.position.z = car.position.z + 15;
+
+    camera.lookAt(car.position);
+
+    renderer.render(scene,camera);
+}
+
+animate();
